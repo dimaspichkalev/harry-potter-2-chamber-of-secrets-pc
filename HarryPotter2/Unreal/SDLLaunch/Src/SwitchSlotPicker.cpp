@@ -25,6 +25,7 @@
 #include <vector>
 
 extern "C" void SwitchLog( const char* Fmt, ... );
+extern "C" void SwitchNotifyRunning( void );
 
 namespace
 {
@@ -376,6 +377,9 @@ bool SwitchRunSlotPicker( const char* SaveRootArg, int NumSlots, FSwitchSlotChoi
 		return false;
 	}
 	framebufferMakeLinear( &Fb );
+	// The NSP keeps the HOME-menu startup animation up until the game calls
+	// appletNotifyRunning; release it now, or it would hide this screen.
+	SwitchNotifyRunning();
 
 	PadState Pad;
 	padConfigureInput( 1, HidNpadStyleSet_NpadStandard );
