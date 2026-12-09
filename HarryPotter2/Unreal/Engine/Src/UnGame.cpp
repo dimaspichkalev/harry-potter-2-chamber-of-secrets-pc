@@ -1750,6 +1750,28 @@ static void ApplyConsoleUIScale( UViewport* Viewport )
 	}
 }
 
+// HGame's vendor bar is drawn by the HUD across the whole canvas, and
+// VendorManager hit-tests its Yes/No buttons against the console's
+// MouseX*GUIScale. While it is up the console must see whole-canvas mouse
+// coordinates, not ones relative to the centered console UI area.
+static UBOOL IsConsoleVendorBarUp( UConsole* Console )
+{
+	if( !Console )
+		return 0;
+
+	static UClass* CachedConsoleClass = NULL;
+	static UBoolProperty* VendorBarProperty = NULL;
+	if( CachedConsoleClass != Console->GetClass() )
+	{
+		CachedConsoleClass = Console->GetClass();
+		VendorBarProperty = FindField<UBoolProperty>( CachedConsoleClass, TEXT("bVendorBar") );
+	}
+	if( !VendorBarProperty )
+		return 0;
+
+	return (*(BITFIELD*)((BYTE*)Console + VendorBarProperty->Offset) & VendorBarProperty->BitMask) != 0;
+}
+
 //
 // Draw a global view.
 //
@@ -1862,8 +1884,11 @@ void UGameEngine::Draw( UViewport* Viewport, UBOOL Blit, BYTE* HitData, INT* Hit
 			Canvas->X = appRound(UIWidth);
 			Canvas->Y = appRound(UIHeight);
 			Canvas->ClipY = UIHeight;
-			Viewport->WindowsMouseX -= OffsetX;
-			Viewport->WindowsMouseY -= OffsetY;
+			if( !IsConsoleVendorBarUp( Viewport->Console ) )
+			{
+				Viewport->WindowsMouseX -= OffsetX;
+				Viewport->WindowsMouseY -= OffsetY;
+			}
 			ApplyConsoleUIScale( Viewport );
 			Viewport->Console->PostRender( Frame );
 			Viewport->Console->eventPostRender( Canvas );
