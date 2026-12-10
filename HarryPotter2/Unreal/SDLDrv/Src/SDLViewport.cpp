@@ -409,16 +409,10 @@ void USDLViewport::UpdateInput( UBOOL Reset )
 			struct stat St;
 			bool HasSave0 = false;
 			std::string FoundPath = "";
-			std::string CandidatePaths[] = {
-				"save:/User/Save/Slot0/Save0.usa",
-				"save:/User/Save/Save0.usa",
-				"save:/Save/Slot0/Save0.usa",
-				"save:/Save/Save0.usa",
-				"sdmc:/switch/hp2/User/Save/Slot0/Save0.usa",
-				"sdmc:/switch/hp2/User/Save/Save0.usa",
-				"User/Save/Slot0/Save0.usa",
-				"User/Save/Save0.usa"
-			};
+			// LOADGAME 0 reads Save0.usa from the active slot, which the
+			// slot screen may have set to something other than Slot0.
+			const std::string ActiveSlotSave = std::string( TCHAR_TO_ANSI( appSaveSlotDir() ) ) + "/Save0.usa";
+			std::string CandidatePaths[] = { ActiveSlotSave };
 			for( const auto& Path : CandidatePaths )
 			{
 				if( stat( Path.c_str(), &St ) == 0 && St.st_size > 1024 )

@@ -380,6 +380,9 @@ elseif(SWITCH)
         -ldrm_nouveau
         -lstdc++ -lpthread -lm
     )
+    # Save-slot screen drawn before the engine starts; text through FreeType.
+    target_sources(hp2_game PRIVATE "${HP2_UNREAL_ROOT}/SDLLaunch/Src/SwitchSlotPicker.cpp")
+    target_link_libraries(hp2_game PRIVATE PkgConfig::HP2_FREETYPE ${HP2_FREETYPE_STATIC_LDFLAGS})
     nx_generate_nacp(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/HarryPotter2.nacp"
         NAME "Harry Potter and the Chamber of Secrets"
         AUTHOR "the_deshpande"

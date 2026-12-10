@@ -74,6 +74,7 @@ FOutputDeviceStdout StdoutEcho;
 #include <sys/stat.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include "SwitchSlotPicker.h"
 
 extern "C" int setenv(const char *name, const char *value, int overwrite);
 
@@ -6850,17 +6851,31 @@ int main( int ArgC, char* ArgV[] )
 		struct stat StFinal;
 		bool HasValidSave0 = (stat( ActiveSave0.c_str(), &StFinal ) == 0 && StFinal.st_size > 1024);
 
-		std::string LaunchPrefix;
-		if( HasValidSave0 )
+		// Save-slot screen: three slots kept as User/Save/Slot<N>. Without a
+		// font (an NRO with no sdmc:/switch/hp2/fonts) keep the old behavior
+		// of continuing Slot0.
+		int SaveSlot = 0;
+		bool ContinueSave = HasValidSave0;
+		FSwitchSlotChoice SlotChoice;
+		if( SwitchRunSlotPicker( (ActiveUserDir + "Save").c_str(), 3, SlotChoice ) )
 		{
-			SwitchLog( "[SWITCH SAVE] Active Save0 found (%lld bytes) at '%s'. Continuing saved game...\n",
-				(long long)StFinal.st_size, ActiveSave0.c_str() );
-			LaunchPrefix = "Startup.unr -LOAD=0 -SAVESLOT=0";
+			if( SlotChoice.Quit )
+				return 0;
+			SaveSlot = SlotChoice.Slot;
+			ContinueSave = SlotChoice.Continue;
+		}
+
+		const std::string SlotArgument = " -SAVESLOT=" + std::to_string( SaveSlot );
+		std::string LaunchPrefix;
+		if( ContinueSave )
+		{
+			SwitchLog( "[SWITCH SAVE] Continuing the save in slot %d...\n", SaveSlot );
+			LaunchPrefix = "Startup.unr -LOAD=0" + SlotArgument;
 		}
 		else
 		{
-			SwitchLog( "[SWITCH SAVE] No Save0 found at '%s'. Starting New Game at PrivetDr.unr...\n", ActiveSave0.c_str() );
-			LaunchPrefix = "PrivetDr.unr -SAVESLOT=0";
+			SwitchLog( "[SWITCH SAVE] Starting a new game at PrivetDr.unr in slot %d...\n", SaveSlot );
+			LaunchPrefix = "PrivetDr.unr" + SlotArgument;
 		}
 
 		if( EngineCommandLine.Len() )

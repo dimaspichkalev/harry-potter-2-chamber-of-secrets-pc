@@ -228,6 +228,11 @@ def main():
     shutil.copy2(os.path.join(PACKAGING_DIR, "exefs", "main.npdm"), os.path.join(stage_exefs, "main.npdm"))
     shutil.copy2(os.path.join(PACKAGING_DIR, "control", "control.nacp"), os.path.join(stage_control, "control.nacp"))
     shutil.copy2(os.path.join(PACKAGING_DIR, "control", "icon_AmericanEnglish.dat"), os.path.join(stage_control, "icon_AmericanEnglish.dat"))
+    # Saves live on the SD card in slots chosen at launch, not per Switch
+    # user, so do not ask for a profile (StartupUserAccount = None).
+    with open(os.path.join(stage_control, "control.nacp"), "r+b") as f:
+        f.seek(0x3025)
+        f.write(b"\x00")
 
     has_logo = False
     logo_png = os.path.join(PACKAGING_DIR, "logo", "NintendoLogo.png")
