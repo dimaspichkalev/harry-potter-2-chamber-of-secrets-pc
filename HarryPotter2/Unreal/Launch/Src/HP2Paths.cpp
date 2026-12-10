@@ -113,7 +113,8 @@ char* CanonicalizeExistingDirectory(const char* Directory);
 #if defined(__SWITCH__)
 char* ResolveDataHomePrefix()
 {
-	const char* SwitchRoot = envIsNso() ? "save:/" : "sdmc:/switch/hp2";
+	// SwitchInitSaveData decides where user data lives; the NSP uses the SD card too.
+	const char* SwitchRoot = GSwitchHasInternalSave ? "save:/" : "sdmc:/switch/hp2";
 	size_t Length = std::strlen(SwitchRoot);
 	char* Copy = static_cast<char*>(std::malloc(Length + 1));
 	if (Copy)

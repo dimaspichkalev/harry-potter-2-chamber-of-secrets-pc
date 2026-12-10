@@ -121,7 +121,7 @@ static ClkrstSession GSwitchClkCpu;
 extern "C" void SwitchApplyPerformanceProfile( void )
 {
 	// 1. Setup Mesa and system shader cache directories
-	const bool UseInternalSave = (envIsNso() || GSwitchHasInternalSave);
+	const bool UseInternalSave = GSwitchHasInternalSave;
 	const char* CacheDir = UseInternalSave ? "save:/User/Cache/mesa" : "sdmc:/switch/hp2/cache/mesa";
 	const char* XdgCache = UseInternalSave ? "save:/User/Cache" : "sdmc:/switch/hp2/cache";
 	if( UseInternalSave )
@@ -214,12 +214,25 @@ extern "C" void SwitchCommitSaveData( void )
 #endif
 }
 
+// The NSP keeps saves, settings and caches on the SD card, like the NRO.
+// The application save filesystem does not hold them: Save0.usa is about
+// 3.5 MB and every visited level adds a 1-3 MB *_pa.usa, more than its 2 MB
+// journal can stage between commits, and the boot logs kept open for writing
+// in save:/ made every fsdevCommitDevice fail. Nothing written there
+// survived a restart.
+static const bool GSwitchUseInternalSave = false;
+
 extern "C" void SwitchInitSaveData( void )
 {
 #if defined(__SWITCH__)
-	if( !envIsNso() )
+	if( envIsNso() )
 	{
-		SwitchLog( "[SWITCH SAVE] Running as NRO: using SD card storage ('sdmc:/switch/hp2')\n" );
+		Result r_rc = romfsInit();
+		SwitchLog( "[SWITCH ROMFS] romfsInit returned 0x%x\n", (unsigned)r_rc );
+	}
+	if( !envIsNso() || !GSwitchUseInternalSave )
+	{
+		SwitchLog( "[SWITCH SAVE] Using SD card storage ('sdmc:/switch/hp2')\n" );
 		GSwitchHasInternalSave = false;
 		mkdir( "sdmc:/switch", 0777 );
 		mkdir( "sdmc:/switch/hp2", 0777 );
@@ -243,8 +256,6 @@ extern "C" void SwitchInitSaveData( void )
 	}
 
 	SwitchLog( "[SWITCH SAVE] Running as NSO (Standalone NSP): mounting internal save...\n" );
-	Result r_rc = romfsInit();
-	SwitchLog( "[SWITCH ROMFS] romfsInit returned 0x%x\n", (unsigned)r_rc );
 
 	// Also attempt to open fail-safe SD root log so user can inspect log directly from SD card
 	if( !GSwitchSdLogFile )
@@ -464,7 +475,7 @@ extern "C" void __libnx_exception_handler(ThreadExceptionDump *ctx)
 		(unsigned)ctx->pstate
 	);
 	svcOutputDebugString(Buf, strlen(Buf));
-	if (!envIsNso())
+	if (!GSwitchHasInternalSave)
 	{
 		mkdir("sdmc:/switch", 0777);
 		mkdir("sdmc:/switch/hp2", 0777);
