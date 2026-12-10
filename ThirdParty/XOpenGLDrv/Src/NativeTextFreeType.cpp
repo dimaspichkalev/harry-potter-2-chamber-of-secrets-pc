@@ -73,6 +73,19 @@ namespace Hp2NativeText
 		bool GFontStackOk = false;
 		FT_Library GFtLibrary{};
 		std::map<std::string, std::unique_ptr<FNativeTextFace>> GFaceCache;
+
+		// Ink box of one glyph of one face, as FillPlacementFromRender reads it
+		// from a rendered glyph slot. Faces are fixed-size and live for the
+		// process, so the result never changes; rendering every glyph of every
+		// layout again (each Canvas text call, every frame) cost the Switch's
+		// 1 GHz cores ~50 ms per subtitle line.
+		struct FPlacementMetrics
+		{
+			bool bLoaded{};
+			bool bNullBounds{};
+			FTextRect Bounds{};
+		};
+		std::map<std::pair<const FNativeTextFace*, std::uint32_t>, FPlacementMetrics> GPlacementMetrics;
 #if defined(__EMSCRIPTEN__)
 	// Backing store for faces opened with FT_New_Memory_Face. FreeType does
 	// not copy the buffer, and a face lives for the process, so the bytes are
@@ -670,19 +683,38 @@ namespace Hp2NativeText
 		// is deliberate: it guarantees CalculateRasterRectangle's floor/ceil
 		// agrees pixel-for-pixel with the bitmap RasterizeGlyph produces
 		// later, because both read the same rendered ink box.
+		static const FPlacementMetrics& RenderPlacementMetrics(const FNativeTextFace* Face, hb_codepoint_t Glyph)
+		{
+			const auto Key = std::make_pair(Face, static_cast<std::uint32_t>(Glyph));
+			const auto Existing = GPlacementMetrics.find(Key);
+			if (Existing != GPlacementMetrics.end())
+				return Existing->second;
+
+			FPlacementMetrics Metrics;
+			if (FT_Load_Glyph(Face->Face, Glyph, FT_LOAD_DEFAULT | FT_LOAD_RENDER) == 0)
+			{
+				const FT_GlyphSlot Slot = Face->Face->glyph;
+				Metrics.bLoaded = true;
+				Metrics.bNullBounds = (Slot->bitmap.width == 0 || Slot->bitmap.rows == 0);
+				if (!Metrics.bNullBounds)
+				{
+					Metrics.Bounds.MinX = static_cast<double>(Slot->bitmap_left);
+					Metrics.Bounds.MaxY = static_cast<double>(Slot->bitmap_top);
+					Metrics.Bounds.MaxX = Metrics.Bounds.MinX + static_cast<double>(Slot->bitmap.width);
+					Metrics.Bounds.MinY = Metrics.Bounds.MaxY - static_cast<double>(Slot->bitmap.rows);
+				}
+			}
+			return GPlacementMetrics.emplace(Key, Metrics).first->second;
+		}
+
 		static bool FillPlacementFromRender(FGlyphPlacement& Placement, FNativeTextFace* Face, hb_codepoint_t Glyph)
 		{
-			if (FT_Load_Glyph(Face->Face, Glyph, FT_LOAD_DEFAULT | FT_LOAD_RENDER) != 0)
+			const FPlacementMetrics& Metrics = RenderPlacementMetrics(Face, Glyph);
+			if (!Metrics.bLoaded)
 				return false;
-			const FT_GlyphSlot Slot = Face->Face->glyph;
-			const bool NullBounds = (Slot->bitmap.width == 0 || Slot->bitmap.rows == 0);
+			const bool NullBounds = Metrics.bNullBounds;
 			if (!NullBounds)
-			{
-				Placement.Bounds.MinX = static_cast<double>(Slot->bitmap_left);
-				Placement.Bounds.MaxY = static_cast<double>(Slot->bitmap_top);
-				Placement.Bounds.MaxX = Placement.Bounds.MinX + static_cast<double>(Slot->bitmap.width);
-				Placement.Bounds.MinY = Placement.Bounds.MaxY - static_cast<double>(Slot->bitmap.rows);
-			}
+				Placement.Bounds = Metrics.Bounds;
 
 			const bool FiniteBounds = NullBounds ||
 				(std::isfinite(Placement.Bounds.MinX) && std::isfinite(Placement.Bounds.MinY) &&
