@@ -602,6 +602,16 @@ public:
 			Buffer.resize(Buffer.size()*2);
 		}
 	}
+	// The on-disk spelling of an existing file, found case-insensitively the
+	// way CreateFileReader finds it. For code that must open a FILE* itself
+	// (audio streaming): scripts and maps ask for "..\music\happy_hogwarts"
+	// while the data holds Music/Happy_Hogwarts.ogg, which only a
+	// case-insensitive file system (macOS, Windows) forgives.
+	static UBOOL ResolveExistingPath( const TCHAR* Filename, std::string& Output )
+	{
+		std::string Path; UBOOL Ambiguous=0;
+		return ToPath(Filename,Path) && ExistingPath(Path,Output,Ambiguous) && !Ambiguous;
+	}
 private:
 	static FArchive* ReaderFailure( const TCHAR* Name, DWORD Flags, FOutputDevice* Error, const TCHAR* Message )
 	{

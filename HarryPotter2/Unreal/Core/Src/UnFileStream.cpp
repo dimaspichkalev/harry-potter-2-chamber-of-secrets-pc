@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "CorePrivate.h"
+#include "FFileManagerPlatformHP2.h"
 
 #if SUPPORTS_PRAGMA_PACK
 #pragma pack(push, 8)
@@ -292,6 +293,17 @@ UBOOL CreateFileLocked(INT StreamId, const TCHAR* Filename)
 		return 0;
 
 	FILE* File = appFopen(Filename, "rb");
+#if !HP2_WINDOWS
+	if (!File)
+	{
+		// Music names come from scripts and maps with whatever case their
+		// authors typed; recover the real spelling on case-sensitive file
+		// systems (Switch RomFS, Linux), as package loading already does.
+		std::string Existing;
+		if (FFileManagerUnix::ResolveExistingPath(Filename, Existing))
+			File = std::fopen(Existing.c_str(), "rb");
+	}
+#endif
 	if (!File)
 		return 0;
 
