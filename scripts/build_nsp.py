@@ -264,6 +264,17 @@ def main():
         shutil.copy2(alsoft_conf, os.path.join(stage_romfs, "alsoft.conf"))
         print("  Staged alsoft.conf into RomFS.")
 
+    # Fonts for the native text renderer, read from romfs:/fonts. Without
+    # them text falls back to the game's bitmap font pages (no Cyrillic).
+    fonts_src = os.path.join(REPO_ROOT, "ThirdParty", "fonts")
+    if os.path.isdir(fonts_src):
+        fonts_dst = os.path.join(stage_romfs, "fonts")
+        os.makedirs(fonts_dst, exist_ok=True)
+        for name in sorted(os.listdir(fonts_src)):
+            if name.lower().endswith((".ttf", ".otf", ".txt")):
+                shutil.copy2(os.path.join(fonts_src, name), os.path.join(fonts_dst, name))
+        print("  Staged fonts/ into RomFS.")
+
     print("\n[3/4] Packaging Standalone NSP with hacbrewpack...")
     os.makedirs(out_dir, exist_ok=True)
     cmd = [

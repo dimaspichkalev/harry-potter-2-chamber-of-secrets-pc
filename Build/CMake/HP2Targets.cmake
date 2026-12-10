@@ -246,10 +246,10 @@ if(HP2_HAS_NATIVE_TEXT_BACKEND)
         ${HP2_TEXT_PROVIDER_SOURCES}
     )
     target_include_directories(hp2_nativetextcore PUBLIC ${HP2_XOPENGLDRV_INCLUDE_DIRS})
-    if(WIN32 OR EMSCRIPTEN)
+    if(WIN32 OR EMSCRIPTEN OR SWITCH)
         target_compile_definitions(hp2_nativetextcore PRIVATE HP2_NATIVE_TEXT_FONT_SEAM=1)
     endif()
-    if(WIN32)
+    if(WIN32 OR SWITCH)
         target_link_libraries(hp2_nativetextcore PUBLIC SDL2::SDL2-static)
     endif()
     # Emscripten only builds the FreeType/HarfBuzz ports when asked, and the

@@ -20,6 +20,15 @@ namespace
 {
 std::string FontPath(const char* Name)
 {
+#if defined(__SWITCH__)
+	// devkitPro's SDL2 uses the dummy filesystem backend, so SDL_GetBasePath
+	// is NULL. The NSP carries the fonts in RomFS; the NRO, which does not
+	// mount RomFS, reads them from its SD folder.
+	const std::string RomfsPath = std::string("romfs:/fonts/") + Name;
+	if (std::ifstream(RomfsPath, std::ios::binary))
+		return RomfsPath;
+	return std::string("sdmc:/switch/hp2/fonts/") + Name;
+#endif
 	char* Base = SDL_GetBasePath();
 	if (!Base)
 		return std::string();

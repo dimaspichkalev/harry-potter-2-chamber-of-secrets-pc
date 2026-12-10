@@ -417,7 +417,7 @@ namespace Hp2NativeText
 			}
 			Cache.emplace(CodePoint, Result);
 			return Result;
-#elif defined(_WIN32)
+#elif defined(_WIN32) || defined(__SWITCH__)
 			std::string File;
 			if (Hp2NativeTextFontSeam::ResolveFamilyFile("Liberation Sans", Bold, File,
 					CodePoint, true))

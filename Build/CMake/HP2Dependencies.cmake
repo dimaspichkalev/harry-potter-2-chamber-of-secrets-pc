@@ -443,6 +443,22 @@ if(WIN32)
         CONDITION "WIN32"
     )
 endif()
+# Switch has FreeType and HarfBuzz as devkitPro portlibs but no fontconfig or
+# system fonts, so it takes the Windows arrangement: the shipped font set via
+# NativeTextFontsBundled. Without a provider the canvas falls back to the
+# bitmap font pages, which have no Cyrillic. The portlibs are static archives,
+# so their private dependencies (png, bz2, z, ...) come from --static.
+if(SWITCH)
+    hp2_declare_text_provider(FreeTypeSwitch
+        SOURCES
+            "${HP2_THIRD_PARTY_ROOT}/XOpenGLDrv/Src/NativeTextFreeType.cpp"
+            "${HP2_THIRD_PARTY_ROOT}/XOpenGLDrv/Src/NativeTextFontsBundled.cpp"
+        LINK_LIBS
+            PkgConfig::HP2_HARFBUZZ PkgConfig::HP2_FREETYPE
+            ${HP2_HARFBUZZ_STATIC_LDFLAGS} ${HP2_FREETYPE_STATIC_LDFLAGS}
+        CONDITION "HP2_FREETYPE_FOUND AND HP2_HARFBUZZ_FOUND"
+    )
+endif()
 
 # The browser build uses the same FreeType/HarfBuzz provider as Linux. Only
 # font resolution differs -- Fontconfig is a native library with its own font
