@@ -408,6 +408,11 @@ extern "C" void userAppExit( void )
 	if( GSwitchSaveRootLogFile ) { fclose( GSwitchSaveRootLogFile ); GSwitchSaveRootLogFile = NULL; }
 	if( GSwitchSdLogFile )       { fclose( GSwitchSdLogFile );       GSwitchSdLogFile = NULL; }
 	GSwitchLogFile = NULL;
+	// Unmount RomFS only here. FreeType keeps the font files open for the
+	// whole run, and exit() closes every still-open FILE before libnx calls
+	// this hook; a read stream's close seeks its descriptor, which crashed
+	// in _lseek_r when RomFS was already gone. Does nothing for the NRO.
+	romfsExit();
 }
 
 extern "C" {
@@ -5820,7 +5825,7 @@ void CleanUpOnExit( UEngine* Engine )
 	{
 		fsdevUnmountDevice( "save" );
 	}
-	romfsExit();
+	// RomFS stays mounted until userAppExit: files on it are still open.
 	SwitchRestorePerformanceProfile();
 #endif
 }
