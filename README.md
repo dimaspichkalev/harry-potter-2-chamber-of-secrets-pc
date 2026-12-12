@@ -5,26 +5,31 @@ A native Nintendo Switch port of **Harry Potter and the Chamber of Secrets (PC, 
 > [!IMPORTANT]
 > **Game Assets Required**: This repository contains only open-source engine and launcher code. It does **not** include copyrighted game data (maps, textures, sounds, music, dialog). You must provide your own legally owned copy of the PC game.
 
+> [!NOTE]
+> **This fork** builds on [the-deshpande/hp2_switch](https://github.com/the-deshpande/hp2_switch) and adds: text in any language of the game (Russian included), working music, clean dialogue audio, correct lighting colours, three save slots, saves that persist, much faster subtitles, and no error when quitting from the game's menu. Инструкция на русском: [README.ru.md](README.ru.md).
+
 ---
 
 ## Formats Supported
 
 The port supports two completely independent execution formats:
 
-- **Standalone NSP (Recommended)**: Installed directly to the Nintendo Switch HOME Menu. Assets are self-contained inside internal RomFS (zero SD card clutter), saves are managed natively via Switch user account partitions (`save:/`), and the game runs in full Application mode with maximum OS memory priority and a dedicated 16 MB game thread stack.
-- **Homebrew NRO**: Runs via the Homebrew Launcher (`sdmc:/switch/hp2/HarryPotter2.nro`) with external game assets and saves stored on the SD card (`sdmc:/switch/hp2/User/Save`).
+- **Standalone NSP (Recommended)**: Installed directly to the Nintendo Switch HOME Menu. Game data is packed inside the NSP's RomFS, and the game runs in full Application mode with maximum OS memory priority and a dedicated 16 MB game thread stack. You build the NSP yourself from your own copy of the game (see below).
+- **Homebrew NRO**: Runs via the Homebrew Launcher (`sdmc:/switch/hp2/HarryPotter2.nro`) with the game data copied to the SD card.
+
+Both formats keep saves, settings and logs on the SD card in `sdmc:/switch/hp2/`, and share them.
 
 ---
 
 ## Features & Performance
 
-- **Silky 60 FPS Presentation**: Native 1280x720 rendering in handheld mode and 1920x1080 in docked mode.
-- **Integrated Hardware Tuning**: Automatically activates Horizon CPU boost (1224 MHz) and GPU boost (384 MHz) on startup for instant map loading (< 5s) and zero frame stutters, cleanly restoring clocks to stock on exit.
-- **Save System & Quick Load**:
-  - Automatically loads your latest save (`Slot0/Save0.usa`) on startup if one exists; otherwise starts a fresh game at Privet Drive.
-  - **Quick Load Combo**: Press **L + R + Plus + Minus** at any time during gameplay to immediately reload your latest save without needing to go to the main menu.
-  - **Dual Save Storage & Migration**: Automatically detects environment—uses internal NAND user account storage (`save:/`) in NSP mode, and SD card (`sdmc:/switch/hp2/User/Save`) in NRO mode. On first boot of the NSP, any existing save file found on the SD card is automatically migrated to internal NAND!
-  - **Clean SD Footprint**: In NSP mode, Mesa shader caches are stored internally in NAND (`save:/User/Cache/mesa`), file logs are disabled, and no `hp2` folder is created on the SD card.
+- **Resolution**: 1280x720 in handheld mode and 1920x1080 in docked mode, with a 60 FPS frame limit.
+- **Hardware Tuning**: Raises the CPU (1224 MHz) and GPU (384 MHz) clocks while the game runs and restores them on exit.
+- **Text in any language**: Text is drawn with FreeType and bundled fonts (Liberation Sans, Noto Sans SC), so Russian and other non-Latin versions of the game show their text instead of empty boxes. The game's own bitmap fonts have no Cyrillic.
+- **Save Slots & Quick Load**:
+  - Before the game starts, a screen shows three save slots with the time of their last save. **A** continues the selected slot, **X** starts a new game in it (after a confirmation; the old slot is kept as `Slot<N>.bak`). Touch works too.
+  - Saves are stored on the SD card (`sdmc:/switch/hp2/User/Save/Slot0` … `Slot2`), so they survive reinstalling the game and are easy to back up.
+  - **Quick Load Combo**: Press **L + R + Plus + Minus** during gameplay to reload the latest save of the current slot.
 - **Full Controller Integration**: Native Joy-Con and Pro Controller mapping with analog sticks, face buttons, triggers, and jump/spell actions.
 
 ---
@@ -50,30 +55,29 @@ The port supports two completely independent execution formats:
 
 ### Method A: Standalone NSP (Recommended)
 
-1. Obtain or build your `Harry Potter and the Chamber of Secrets [0100485032000000][v0].nsp`.
+1. Build your `Harry Potter and the Chamber of Secrets [0100485032000000][v0].nsp` from your own copy of the game (see [How to Build Your Own Standalone NSP](#how-to-build-your-own-standalone-nsp)). An NSP contains the game's files, so it can't be downloaded from this repository.
 2. Connect your Switch to your PC and launch **DBI** (or use **Tinfoil** / **Goldleaf**).
 3. Start **Run MTP Responder**, open the **MicroSD install** or **NAND install** folder on your PC, and copy the `.nsp` file over.
-4. Launch the game directly from the **Switch HOME Menu** and select your user profile.
+4. Launch the game directly from the **Switch HOME Menu** and pick a save slot.
 
 ### Method B: Homebrew NRO
 
-1. Copy `HarryPotter2.nro` to your Nintendo Switch SD card:
-   ```
-   sdmc:/switch/hp2/HarryPotter2.nro
-   ```
-2. Copy your original PC game folders into `sdmc:/switch/hp2/`:
+1. Download `HP2-Switch-<version>-NRO.zip` from the [Releases](../../releases) page and unzip it to the **root** of the SD card. It contains `switch/hp2/HarryPotter2.nro`, `switch/hp2/alsoft.conf` and the `switch/hp2/fonts/` folder.
+2. Copy the game folders from your installed PC copy into `sdmc:/switch/hp2/`:
    ```
    sdmc:/
    └── switch/
        └── hp2/
            ├── HarryPotter2.nro
+           ├── alsoft.conf
+           ├── fonts/
            ├── Maps/
            ├── Music/
            ├── Sounds/
-           ├── system/ (or System/)
+           ├── System/ (or system/)
            └── Textures/
    ```
-3. Launch `HarryPotter2` from the Homebrew Launcher (preferably in Title Override mode: hold `R` while launching any installed game from the HOME menu).
+3. Launch `HarryPotter2` from the Homebrew Launcher in **Title Override** mode: hold `R` while launching any installed game from the HOME menu. The album (applet) mode does not have enough memory for the game.
 
 ---
 
@@ -135,7 +139,7 @@ python scripts/build_nsp.py --game-dir "/path/to/pc/game/files" --keys "/path/to
 
 The builder script automatically:
 1. Stages the ExeFS (`main`, `main.npdm`) with the required Application permissions and 16 MB stack allocation.
-2. Stages RomFS assets using **zero-copy directory junctions** on Windows (or symlinks on Linux) to prevent duplicating large asset files on disk.
+2. Stages RomFS assets using **zero-copy directory junctions** on Windows (or symlinks on Linux) to prevent duplicating large asset files on disk, plus the fonts from `ThirdParty/fonts` and `alsoft.conf`.
 3. Generates the Control NCA (with title metadata and 256x256 HOME menu icon).
 4. Invokes `hacbrewpack` to create the final signed NSP in `dist/`:
    ```
@@ -145,6 +149,11 @@ The builder script automatically:
 *(Alternative)*: On Linux or WSL with Docker, you can run the all-in-one script to build and package in a single command:
 ```bash
 ./build_switch_nsp.sh --game-dir "/path/to/pc/game/files" --keys "/path/to/prod.keys"
+```
+
+To make the NRO release archive instead (NRO, fonts and `alsoft.conf`, no game data):
+```bash
+python3 scripts/package_nro_release.py --version 1.2.0-ru.1
 ```
 
 ---
@@ -163,10 +172,13 @@ The builder script automatically:
 - **Game crashes at boot or reports missing files**:
   - For **NSP**: Ensure your PC game directory contained valid `system/Default.ini` and all required packages before packaging.
   - For **NRO**: Make sure you launched the Homebrew Launcher in **Title Override** mode (hold `R` while opening any installed game). Applet mode limits available RAM and will cause out-of-memory crashes.
+- **Text shows as empty boxes or is missing**:
+  - For **NRO**: check that `sdmc:/switch/hp2/fonts/` contains the `.ttf` and `.otf` files from the release archive.
 - **Saves not showing up**:
-  - In NSP mode, saves are stored in internal Switch NAND per user profile. If you previously played using the NRO, ensure `sdmc:/switch/hp2/User/Save/Slot0/Save0.usa` is present during the first boot so it can be automatically imported.
+  - Saves are in `sdmc:/switch/hp2/User/Save/Slot0` … `Slot2` for both the NSP and the NRO. Each slot picks up where its `Save0.usa` left off.
 - **Screen freezes or black screen**:
   - Ensure your Switch firmware and Atmosphere are up to date.
+- **Reporting a problem**: attach `sdmc:/switch/hp2/boot.log` and, after a crash, `sdmc:/switch/hp2/crash.log`.
 
 ---
 
@@ -178,6 +190,9 @@ The builder script automatically:
 - **The-4n** for [hacBrewPack](https://github.com/The-4n/hacBrewPack).
 - **Mesa** & **deko3d** contributors for OpenGL on Horizon OS.
 - Developed with the assistance of **Google DeepMind's Antigravity** AI assistant.
+- **bvuillemin** for the EA-XA test vectors ([the-deshpande/hp2_switch#1](https://github.com/the-deshpande/hp2_switch/pull/1)).
+- **Liberation** and **Noto Sans CJK** font authors (SIL Open Font License, see `ThirdParty/fonts`).
+- This fork's changes were developed with the assistance of **Claude Code** (Anthropic).
 
 ---
 
