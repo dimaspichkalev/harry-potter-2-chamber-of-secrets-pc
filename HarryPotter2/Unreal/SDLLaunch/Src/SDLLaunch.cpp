@@ -143,7 +143,9 @@ extern "C" void SwitchApplyPerformanceProfile( void )
 	setenv( "MESA_GLSL_CACHE_DIR", CacheDir, 1 );
 	setenv( "MESA_GLSL_CACHE_MAX_SIZE", "128MB", 1 );
 	setenv( "XDG_CACHE_HOME", XdgCache, 1 );
-	setenv( "ALSOFT_CONF", "romfs:/alsoft.conf", 1 );
+	// The NSP carries alsoft.conf in RomFS; the NRO, which does not mount
+	// RomFS, reads it from its SD folder next to the game data.
+	setenv( "ALSOFT_CONF", envIsNso() ? "romfs:/alsoft.conf" : "sdmc:/switch/hp2/alsoft.conf", 1 );
 
 	// 2. APM: GPU performance configuration
 	// 0x00020004: Official Boost handheld profile (GPU 384 MHz, EMC 1600 MHz)
