@@ -386,7 +386,7 @@ elseif(SWITCH)
     nx_generate_nacp(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/HarryPotter2.nacp"
         NAME "Harry Potter and the Chamber of Secrets"
         AUTHOR "the_deshpande"
-        VERSION "1.2.0-ru.1"
+        VERSION "1.3.0-ru.1"
     )
     nx_create_nro(HarryPotter2
         TARGET hp2_game

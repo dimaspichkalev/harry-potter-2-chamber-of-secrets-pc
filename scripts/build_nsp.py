@@ -15,7 +15,7 @@ import sys
 DEFAULT_TITLE_ID = "0100485032000000"
 TITLE_NAME = "Harry Potter and the Chamber of Secrets"
 PUBLISHER_NAME = "EA Games"
-APP_VERSION = "1.2.0-ru.1"
+APP_VERSION = "1.3.0-ru.1"
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PACKAGING_DIR = os.path.join(REPO_ROOT, "packaging", "nsp")

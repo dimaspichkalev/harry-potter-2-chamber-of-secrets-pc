@@ -6,7 +6,7 @@ A native Nintendo Switch port of **Harry Potter and the Chamber of Secrets (PC, 
 > **Game Assets Required**: This repository contains only open-source engine and launcher code. It does **not** include copyrighted game data (maps, textures, sounds, music, dialog). You must provide your own legally owned copy of the PC game.
 
 > [!NOTE]
-> **This fork** builds on [the-deshpande/hp2_switch](https://github.com/the-deshpande/hp2_switch) and adds: text in any language of the game (Russian included), working music, clean dialogue audio, correct lighting colours, three save slots, saves that persist, much faster subtitles, and no error when quitting from the game's menu. Инструкция на русском: [README.ru.md](README.ru.md).
+> **This fork** builds on [the-deshpande/hp2_switch](https://github.com/the-deshpande/hp2_switch) and includes bvuillemin's unreleased Switch 1.3.0 work ([#1](https://github.com/the-deshpande/hp2_switch/pull/1), [#2](https://github.com/the-deshpande/hp2_switch/pull/2), [#3](https://github.com/the-deshpande/hp2_switch/pull/3): faster boot, shader cache, safer saves, rendering and control fixes). On top of that it adds: text in any language of the game (Russian included), working music, clean dialogue audio, correct lighting colours, three save slots, saves that persist, much faster subtitles, and no error when quitting from the game's menu. Инструкция на русском: [README.ru.md](README.ru.md).
 
 ---
 
@@ -23,13 +23,16 @@ Both formats keep saves, settings and logs on the SD card in `sdmc:/switch/hp2/`
 
 ## Features & Performance
 
-- **Resolution**: 1280x720 in handheld mode and 1920x1080 in docked mode, with a 60 FPS frame limit.
-- **Hardware Tuning**: Raises the CPU (1224 MHz) and GPU (384 MHz) clocks while the game runs and restores them on exit.
+- **Resolution**: 1280x720 in handheld mode and 1920x1080 in docked mode, following the console mode live, with a 60 FPS frame limit. Set `SwitchDockedFullHD=False` under `[SDLDrv.SDLClient]` in `System.ini` to stay at 720p when docked.
+- **Hardware Tuning**: Raises the CPU (1224 MHz) and GPU (384 MHz) clocks while the game runs, re-applies them after sleep, and restores the original clocks on exit.
+- **Faster Boot**: Files are read through a block cache and packages load lazily. Compiled shaders are cached on the SD card (`sdmc:/switch/hp2/cache/XOpenGLShaderCache.dat`), which needs the patched Mesa that `build_switch.sh` builds into its Docker image.
 - **Text in any language**: Text is drawn with FreeType and bundled fonts (Liberation Sans, Noto Sans SC), so Russian and other non-Latin versions of the game show their text instead of empty boxes. The game's own bitmap fonts have no Cyrillic.
 - **Save Slots & Quick Load**:
   - Before the game starts, a screen shows three save slots with the time of their last save. **A** continues the selected slot, **X** starts a new game in it (after a confirmation; the old slot is kept as `Slot<N>.bak`). Touch works too.
   - Saves are stored on the SD card (`sdmc:/switch/hp2/User/Save/Slot0` … `Slot2`), so they survive reinstalling the game and are easy to back up.
   - **Quick Load Combo**: Press **L + R + Plus + Minus** during gameplay to reload the latest save of the current slot.
+  - A failed save never replaces the previous one, and a save that crashes the game while loading twice in a row is set aside as `Save0.usa.failed`, so the game can start again.
+- **Logs**: Crash dumps go to `sdmc:/switch/hp2/crash.log`. The NRO always writes `sdmc:/switch/hp2/boot.log`; the NSP writes it only if an empty file `sdmc:/switch/hp2/debug_log` exists. The previous run's log is kept as `boot.prev.log`.
 - **Full Controller Integration**: Native Joy-Con and Pro Controller mapping with analog sticks, face buttons, triggers, and jump/spell actions.
 
 ---
@@ -44,7 +47,8 @@ Both formats keep saves, settings and logs on the SD card in `sdmc:/switch/hp2/`
 | **B** | Jump / Cancel |
 | **X** | Sneak / Action |
 | **Y** | First Person Look |
-| **ZL / ZR** | Target Lock / Spell Action |
+| **ZR** | Cast Spell / Use Wand (same as A) |
+| **ZL** | Jump (same as B) |
 | **Plus (`+`)** | Pause / Spell Book Menu |
 | **Minus (`-`)** | Folio Magi (Card Album) / Map |
 | **L + R + Plus + Minus** | **Quick Load** latest save |
@@ -153,7 +157,7 @@ The builder script automatically:
 
 To make the NRO release archive instead (NRO, fonts and `alsoft.conf`, no game data):
 ```bash
-python3 scripts/package_nro_release.py --version 1.2.0-ru.1
+python3 scripts/package_nro_release.py --version 1.3.0-ru.1
 ```
 
 ---
@@ -178,7 +182,7 @@ python3 scripts/package_nro_release.py --version 1.2.0-ru.1
   - Saves are in `sdmc:/switch/hp2/User/Save/Slot0` … `Slot2` for both the NSP and the NRO. Each slot picks up where its `Save0.usa` left off.
 - **Screen freezes or black screen**:
   - Ensure your Switch firmware and Atmosphere are up to date.
-- **Reporting a problem**: attach `sdmc:/switch/hp2/boot.log` and, after a crash, `sdmc:/switch/hp2/crash.log`.
+- **Reporting a problem**: for the NSP, first create an empty file `sdmc:/switch/hp2/debug_log` and reproduce the problem. Then attach `sdmc:/switch/hp2/boot.log` and, after a crash, `sdmc:/switch/hp2/crash.log`.
 
 ---
 
@@ -190,7 +194,7 @@ python3 scripts/package_nro_release.py --version 1.2.0-ru.1
 - **The-4n** for [hacBrewPack](https://github.com/The-4n/hacBrewPack).
 - **Mesa** & **deko3d** contributors for OpenGL on Horizon OS.
 - Developed with the assistance of **Google DeepMind's Antigravity** AI assistant.
-- **bvuillemin** for the EA-XA test vectors ([the-deshpande/hp2_switch#1](https://github.com/the-deshpande/hp2_switch/pull/1)).
+- **bvuillemin** for the Switch 1.3.0 work included here: EA-XA and music fixes, faster boot, shader cache, safer saves, rendering and control fixes ([#1](https://github.com/the-deshpande/hp2_switch/pull/1), [#2](https://github.com/the-deshpande/hp2_switch/pull/2), [#3](https://github.com/the-deshpande/hp2_switch/pull/3)).
 - **Liberation** and **Noto Sans CJK** font authors (SIL Open Font License, see `ThirdParty/fonts`).
 - This fork's changes were developed with the assistance of **Claude Code** (Anthropic).
 
