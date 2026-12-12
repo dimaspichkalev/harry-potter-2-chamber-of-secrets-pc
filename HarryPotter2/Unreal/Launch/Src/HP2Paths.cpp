@@ -25,6 +25,10 @@
 #include <switch.h>
 extern "C" void SwitchLog(const char* Fmt, ...);
 extern "C" bool GSwitchHasInternalSave;
+#else
+// A few shared error paths log through the Switch boot log; elsewhere the
+// callers already report the failure, so the call does nothing.
+static inline void SwitchLog(const char*, ...) {}
 #endif
 #if HP2_WINDOWS
 #include <shlobj.h>
