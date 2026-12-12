@@ -15,7 +15,7 @@ import sys
 DEFAULT_TITLE_ID = "0100485032000000"
 TITLE_NAME = "Harry Potter and the Chamber of Secrets"
 PUBLISHER_NAME = "EA Games"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.0-ru.1"
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PACKAGING_DIR = os.path.join(REPO_ROOT, "packaging", "nsp")
@@ -233,6 +233,9 @@ def main():
     with open(os.path.join(stage_control, "control.nacp"), "r+b") as f:
         f.seek(0x3025)
         f.write(b"\x00")
+        # DisplayVersion, shown on the HOME menu's software information page.
+        f.seek(0x3060)
+        f.write(APP_VERSION.encode("ascii")[:15].ljust(16, b"\x00"))
 
     has_logo = False
     logo_png = os.path.join(PACKAGING_DIR, "logo", "NintendoLogo.png")
